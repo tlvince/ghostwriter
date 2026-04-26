@@ -1,0 +1,13 @@
+.ghostwriter-normal,
+.ghostwriter-recording,
+.ghostwriter-error {
+  icon-size: 1em;
+}
+
+.ghostwriter-recording {
+  color: #f5c211;
+}
+
+.ghostwriter-error {
+  color: #e01b24;
+}

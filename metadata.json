@@ -1,0 +1,14 @@
+{
+  "description": "Speech-to-text using any OpenAI API compatible provider",
+  "name": "Ghostwriter",
+  "settings-schema": "org.gnome.shell.extensions.ghostwriter",
+  "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49"
+  ],
+  "url": "https://github.com/tlvince/ghostwriter",
+  "uuid": "ghostwriter@tlvince.com",
+  "version": 1
+}

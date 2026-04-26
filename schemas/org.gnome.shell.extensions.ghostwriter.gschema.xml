@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ghostwriter" path="/org/gnome/shell/extensions/ghostwriter/">
+      <key name="speech-input" type="as">
+          <default><![CDATA[['Scroll_Lock']]]></default>
+          <summary>Push-to-talk speech input</summary>
+          <description>Hold to record and release to transcribe</description>
+      </key>
+  </schema>
+</schemalist>
