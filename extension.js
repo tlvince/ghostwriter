@@ -14,50 +14,44 @@ import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 const SPEECH_INPUT_KEYBINDING = "speech-input";
 const SIGINT = 2;
 
-const STATUS_NORMAL = "ghostwriter-normal";
 const STATUS_RECORDING = "ghostwriter-recording";
 const STATUS_ERROR = "ghostwriter-error";
 
 export default class GhostwriterExtension extends Extension {
   _indicator = null;
   _icon = null;
-  _settings = null;
   _process = null;
-  _isRecording = false;
   _stopRequested = false;
   _buttonPressId = null;
 
-  _updateStatus(status) {
+  _updateStatus(status = null) {
     if (this._icon) {
-      this._icon.remove_style_class_name(STATUS_NORMAL);
       this._icon.remove_style_class_name(STATUS_RECORDING);
       this._icon.remove_style_class_name(STATUS_ERROR);
-      this._icon.add_style_class_name(status);
+
+      if (status) {
+        this._icon.add_style_class_name(status);
+      }
     }
   }
 
-  _finishRecording(status) {
+  _finishRecording(status = null) {
     this._process = null;
     this._stopRequested = false;
-    this._isRecording = false;
     this._updateStatus(status);
   }
 
   _handleProcessResult(process, result) {
+    let status = null;
+
     try {
       const [success, , stderr] = process.communicate_utf8_finish(result);
 
-      if (success) {
-        this._finishRecording(STATUS_NORMAL);
-        return;
-      }
-
-      if (!this._stopRequested) {
+      if (!success && !this._stopRequested) {
         const message = stderr?.trim() || _("`asr` exited with an error.");
         logError(new Error(message), this.metadata.name);
         Main.notify(_("Ghostwriter Error"), message);
-        this._finishRecording(STATUS_ERROR);
-        return;
+        status = STATUS_ERROR;
       }
     } catch (error) {
       const cancelled =
@@ -70,31 +64,30 @@ export default class GhostwriterExtension extends Extension {
           _("Ghostwriter Error"),
           _("Failed to process `asr` output: ") + error.message,
         );
-        this._finishRecording(STATUS_ERROR);
-        return;
+        status = STATUS_ERROR;
       }
     }
 
-    this._finishRecording(STATUS_NORMAL);
+    this._finishRecording(status);
   }
 
   _startRecording() {
-    if (this._isRecording) {
+    if (this._process) {
       return;
     }
 
-    this._isRecording = true;
     this._stopRequested = false;
     this._updateStatus(STATUS_RECORDING);
 
     try {
-      this._process = Gio.Subprocess.new(
+      const process = Gio.Subprocess.new(
         ["asr"],
         Gio.SubprocessFlags.STDOUT_PIPE |
           Gio.SubprocessFlags.STDERR_PIPE |
           Gio.SubprocessFlags.SEARCH_PATH_FROM_ENVP,
       );
-      this._process.communicate_utf8_async(
+      this._process = process;
+      process.communicate_utf8_async(
         null,
         null,
         this._handleProcessResult.bind(this),
@@ -109,12 +102,7 @@ export default class GhostwriterExtension extends Extension {
   }
 
   _stopRecording() {
-    if (!this._isRecording) {
-      return;
-    }
-
     if (!this._process) {
-      this._finishRecording(STATUS_NORMAL);
       return;
     }
 
@@ -131,7 +119,7 @@ export default class GhostwriterExtension extends Extension {
   }
 
   _toggleRecording() {
-    if (this._isRecording) {
+    if (this._process) {
       this._stopRecording();
     } else {
       this._startRecording();
@@ -139,8 +127,9 @@ export default class GhostwriterExtension extends Extension {
   }
 
   enable() {
-    this._settings = this.getSettings();
-    this._isRecording = false;
+    const settings = this.getSettings();
+    this._process = null;
+    this._stopRequested = false;
 
     this._indicator = new PanelMenu.Button(
       0,
@@ -149,7 +138,7 @@ export default class GhostwriterExtension extends Extension {
     );
     this._icon = new St.Icon({
       icon_name: "audio-input-microphone-symbolic",
-      style_class: STATUS_NORMAL,
+      style_class: "ghostwriter",
     });
     this._indicator.add_child(this._icon);
 
@@ -166,7 +155,7 @@ export default class GhostwriterExtension extends Extension {
 
     Main.wm.addKeybinding(
       SPEECH_INPUT_KEYBINDING,
-      this._settings,
+      settings,
       Meta.KeyBindingFlags.IGNORE_AUTOREPEAT |
         Meta.KeyBindingFlags.TRIGGER_RELEASE,
       Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
@@ -177,7 +166,7 @@ export default class GhostwriterExtension extends Extension {
   }
 
   disable() {
-    if (this._isRecording) {
+    if (this._process) {
       this._stopRecording();
     }
 
@@ -193,9 +182,7 @@ export default class GhostwriterExtension extends Extension {
     }
 
     this._icon = null;
-    this._settings = null;
     this._process = null;
     this._stopRequested = false;
-    this._isRecording = false;
   }
 }
