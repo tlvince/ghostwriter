@@ -10,7 +10,6 @@ import {
 } from "resource:///org/gnome/shell/extensions/extension.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
-import * as MessageTray from "resource:///org/gnome/shell/ui/messageTray.js";
 
 const SPEECH_INPUT_KEYBINDING = "speech-input";
 const SIGINT = 2;
@@ -27,24 +26,6 @@ export default class GhostwriterExtension extends Extension {
   _isRecording = false;
   _stopRequested = false;
   _buttonPressId = null;
-
-  _notify(title, body) {
-    const systemSource = MessageTray.getSystemSource();
-    if (systemSource) {
-      const notification = new MessageTray.Notification({
-        title: title,
-        body: body,
-        gicon: Gio.Icon.new_for_string("audio-input-microphone-symbolic"),
-        source: systemSource,
-        "is-transient": true,
-      });
-      systemSource.addNotification(notification);
-    } else {
-      console.warn(
-        `Ghostwriter: Could not get systemSource to display notification: ${body}`,
-      );
-    }
-  }
 
   _updateStatus(status) {
     if (this._icon) {
@@ -74,7 +55,7 @@ export default class GhostwriterExtension extends Extension {
       if (!this._stopRequested) {
         const message = stderr?.trim() || _("`asr` exited with an error.");
         logError(new Error(message), this.metadata.name);
-        this._notify(_("Ghostwriter Error"), message);
+        Main.notify(_("Ghostwriter Error"), message);
         this._finishRecording(STATUS_ERROR);
         return;
       }
@@ -85,7 +66,7 @@ export default class GhostwriterExtension extends Extension {
 
       if (!cancelled && !this._stopRequested) {
         logError(error, `${this.metadata.name}: Failed to process asr output`);
-        this._notify(
+        Main.notify(
           _("Ghostwriter Error"),
           _("Failed to process `asr` output: ") + error.message,
         );
@@ -119,7 +100,7 @@ export default class GhostwriterExtension extends Extension {
         this._handleProcessResult.bind(this),
       );
     } catch (error) {
-      this._notify(
+      Main.notify(
         _("Ghostwriter Error"),
         _("Failed to start `asr`: ") + error.message,
       );
@@ -141,7 +122,7 @@ export default class GhostwriterExtension extends Extension {
       this._stopRequested = true;
       this._process.send_signal(SIGINT);
     } catch (error) {
-      this._notify(
+      Main.notify(
         _("Ghostwriter Error"),
         _("Failed to stop recording: ") + error.message,
       );
