@@ -22,7 +22,7 @@ export default class GhostwriterExtension extends Extension {
   _icon = null;
   _process = null;
   _stopRequested = false;
-  _buttonPressId = null;
+  _clickGesture = null;
 
   _updateStatus(status = null) {
     if (this._icon) {
@@ -134,7 +134,7 @@ export default class GhostwriterExtension extends Extension {
     this._indicator = new PanelMenu.Button(
       0,
       `${this.metadata.name} Indicator`,
-      false,
+      true,
     );
     this._icon = new St.Icon({
       icon_name: "audio-input-microphone-symbolic",
@@ -142,16 +142,10 @@ export default class GhostwriterExtension extends Extension {
     });
     this._indicator.add_child(this._icon);
 
-    this._buttonPressId = this._indicator.connect(
-      "button-press-event",
-      (_, event) => {
-        if (event.get_button() === 1) {
-          this._toggleRecording();
-          return Clutter.EVENT_STOP;
-        }
-        return Clutter.EVENT_PROPAGATE;
-      },
-    );
+    this._clickGesture = new Clutter.ClickGesture();
+    this._clickGesture.set_required_button(Clutter.BUTTON_PRIMARY);
+    this._clickGesture.connect("recognize", () => this._toggleRecording());
+    this._indicator.add_action(this._clickGesture);
 
     Main.wm.addKeybinding(
       SPEECH_INPUT_KEYBINDING,
@@ -173,9 +167,9 @@ export default class GhostwriterExtension extends Extension {
     Main.wm.removeKeybinding(SPEECH_INPUT_KEYBINDING);
 
     if (this._indicator) {
-      if (this._buttonPressId) {
-        this._indicator.disconnect(this._buttonPressId);
-        this._buttonPressId = null;
+      if (this._clickGesture) {
+        this._indicator.remove_action(this._clickGesture);
+        this._clickGesture = null;
       }
       this._indicator.destroy();
       this._indicator = null;

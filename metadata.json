@@ -3,9 +3,6 @@
   "name": "Ghostwriter",
   "settings-schema": "org.gnome.shell.extensions.ghostwriter",
   "shell-version": [
-    "46",
-    "47",
-    "48",
     "49",
     "50",
     "51"
